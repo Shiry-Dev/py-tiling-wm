@@ -1,0 +1,125 @@
+import ctypes as C
+from ctypes import wintypes as W
+import json, sys, logging
+from pathlib import Path
+from layout import Node, neighbor
+
+ROOT=Path(__file__).resolve().parent
+
+def main():
+    if sys.platform!='win32': raise RuntimeError('Windows nativo necessario')
+    u=C.WinDLL('user32',use_last_error=True); k=C.WinDLL('kernel32',use_last_error=True); d=C.WinDLL('dwmapi')
+    def api(lib,name,ret,args):
+        f=getattr(lib,name); f.restype=ret; f.argtypes=args; return f
+    H=W.HWND; I=C.c_int; B=W.BOOL; P=C.POINTER
+    try: api(u,'SetProcessDpiAwarenessContext',B,[C.c_void_p])(C.c_void_p(-4))
+    except AttributeError: pass
+    mutex=api(k,'CreateMutexW',W.HANDLE,[C.c_void_p,B,W.LPCWSTR])(None,False,'Local\\PythonTilingWM')
+    if not mutex or C.get_last_error()==183: raise RuntimeError('Outra instancia ativa ou mutex indisponivel')
+    cfg=json.loads((ROOT/'config.json').read_text(encoding='utf-8'))
+    gap=int(cfg['inner_gap']); outer=int(cfg['outer_gap']); poll=int(cfg['poll_ms']); axis=cfg['default_split']
+    if min(gap,outer)<0 or poll<100 or axis not in ('horizontal','vertical'): raise ValueError('Configuracao invalida')
+    enumcb=C.WINFUNCTYPE(B,H,W.LPARAM)
+    enum=api(u,'EnumWindows',B,[enumcb,W.LPARAM]); visible=api(u,'IsWindowVisible',B,[H]); iconic=api(u,'IsIconic',B,[H]); zoomed=api(u,'IsZoomed',B,[H]); exists=api(u,'IsWindow',B,[H]); fg=api(u,'GetForegroundWindow',H,[])
+    getlong=api(u,'GetWindowLongW',C.c_long,[H,I]); owner=api(u,'GetWindow',H,[H,W.UINT]); titlelen=api(u,'GetWindowTextLengthW',I,[H]); classname=api(u,'GetClassNameW',I,[H,W.LPWSTR,I]); rect=api(u,'GetWindowRect',B,[H,P(W.RECT)])
+    monitor=api(u,'MonitorFromWindow',W.HANDLE,[H,W.DWORD]); primary=api(u,'MonitorFromPoint',W.HANDLE,[W.POINT,W.DWORD])(W.POINT(0,0),1)
+    class MI(C.Structure): _fields_=[('cbSize',W.DWORD),('rcMonitor',W.RECT),('rcWork',W.RECT),('dwFlags',W.DWORD)]
+    info=api(u,'GetMonitorInfoW',B,[W.HANDLE,P(MI)]); pos=api(u,'SetWindowPos',B,[H,H,I,I,I,I,W.UINT]); focus=api(u,'SetForegroundWindow',B,[H]); cloak=api(d,'DwmGetWindowAttribute',C.c_long,[H,W.DWORD,C.c_void_p,W.DWORD])
+    register=api(u,'RegisterHotKey',B,[H,I,W.UINT,W.UINT]); unregister=api(u,'UnregisterHotKey',B,[H,I]); timer=api(u,'SetTimer',C.c_size_t,[H,C.c_size_t,W.UINT,C.c_void_p]); kill=api(u,'KillTimer',B,[H,C.c_size_t]); getmsg=api(u,'GetMessageW',I,[P(W.MSG),H,W.UINT,W.UINT]); show=api(u,'ShowWindow',B,[H,I])
+    tree=None; floating=set(); original={}; rectangles={}; enabled=True; last_focus=None; dirty=True; registered={}; tid=0
+    def eligible(h):
+        if not visible(h) or iconic(h) or zoomed(h) or not titlelen(h) or monitor(h,2)!=primary: return False
+        style=getlong(h,-16); ex=getlong(h,-20)
+        if not style&0x40000 or ex&0x80 or owner(h,4): return False
+        name=C.create_unicode_buffer(256); classname(h,name,256)
+        if name.value in cfg['exclude_classes']: return False
+        val=W.DWORD(); return not (cloak(h,14,C.byref(val),4)==0 and val.value)
+    def getrect(h):
+        r=W.RECT(); return (r.left,r.top,r.right-r.left,r.bottom-r.top) if rect(h,C.byref(r)) else None
+    def restore(h):
+        r=original.pop(h,None)
+        if r and exists(h) and not iconic(h) and not zoomed(h): pos(h,None,*r,0x14)
+    def restore_all():
+        for h in list(original): restore(h)
+    def refresh():
+        nonlocal tree,rectangles,last_focus,dirty
+        if not enabled: return
+        found=[]
+        @enumcb
+        def collect(h,_):
+            if eligible(h): found.append(h)
+            return True
+        enum(collect,0); floating.intersection_update(h for h in floating.copy() if exists(h))
+        wanted=set(found)-floating; old=set(n.hwnd for n in tree.leaves()) if tree else set()
+        for h in old-wanted:
+            tree=tree.remove(h); original.pop(h,None); dirty=True
+        for h in found:
+            if h not in wanted-old: continue
+            r=getrect(h)
+            if not r: continue
+            original[h]=r
+            if tree: tree.insert(last_focus,h,axis)
+            else: tree=Node(h)
+            last_focus=h; dirty=True
+        if fg() in wanted: last_focus=fg()
+        if not tree: rectangles={}; return
+        mi=MI(); mi.cbSize=C.sizeof(mi)
+        if not info(primary,C.byref(mi)): return
+        r=mi.rcWork; new=tree.rectangles((r.left+outer,r.top+outer,max(1,r.right-r.left-2*outer),max(1,r.bottom-r.top-2*outer)),gap)
+        if dirty or new!=rectangles:
+            rectangles=new
+            for h,r in rectangles.items():
+                if not pos(h,None,*r,0x14): logging.warning('SetWindowPos falhou: %s',h)
+            dirty=False
+    def command(cmd):
+        nonlocal enabled,tree,axis,dirty,last_focus
+        parts=cmd.split(); action=parts[0]; h=fg()
+        if action=='quit': return False
+        if action=='toggle':
+            enabled=not enabled
+            if not enabled: restore_all(); tree=None; rectangles.clear()
+            dirty=True; refresh(); return True
+        if not enabled: return True
+        if action=='split': axis=parts[1]
+        elif action=='floating':
+            if h in floating: floating.remove(h)
+            elif h in rectangles: floating.add(h); restore(h)
+            dirty=True
+        elif action in ('focus','move') and tree:
+            target=neighbor(rectangles,h,parts[1])
+            if target:
+                if action=='focus':
+                    if not focus(target): logging.warning('Windows recusou foco')
+                else:
+                    a,b=[next(n for n in tree.leaves() if n.hwnd==v) for v in (h,target)]; a.hwnd,b.hwnd=b.hwnd,a.hwnd; dirty=True
+        elif action=='resize' and tree and h in rectangles:
+            dirty=tree.resize(h,'horizontal' if parts[1]=='width' else 'vertical',float(parts[2])) or dirty
+        refresh(); return True
+    try:
+        mods={'alt':1,'ctrl':2,'shift':4,'win':8}; keys={'space':32,'left':37,'up':38,'right':39,'down':40}|{f'f{i}':111+i for i in range(1,25)}
+        for i,(binding,cmd) in enumerate(cfg['bindings'].items(),1):
+            parts=binding.lower().split('+'); mask=0x4000
+            for m in cfg['modifier']+parts[:-1]: mask|=mods[m]
+            key=parts[-1]; vk=keys.get(key,ord(key.upper()) if len(key)==1 else 0)
+            if not vk or not register(None,i,mask,vk): raise RuntimeError(f'Atalho indisponivel: {binding}')
+            registered[i]=cmd
+        tid=timer(None,0,poll,None)
+        if not tid: raise RuntimeError('Falha no timer')
+        refresh(); msg=W.MSG()
+        while True:
+            result=getmsg(C.byref(msg),None,0,0)
+            if result<=0: break
+            if msg.message==0x113: refresh()
+            elif msg.message==0x312 and msg.wParam in registered:
+                if not command(registered[msg.wParam]): break
+    finally:
+        if tid: kill(None,tid)
+        for i in registered: unregister(None,i)
+        restore_all()
+        api(k,'CloseHandle',B,[W.HANDLE])(mutex)
+
+if __name__=='__main__':
+    logging.basicConfig(filename=ROOT/'wm.log',level=logging.INFO,format='%(asctime)s %(levelname)s %(message)s')
+    try: main()
+    except Exception:
+        logging.exception('Falha no gerenciador'); raise

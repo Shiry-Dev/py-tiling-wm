@@ -1,0 +1,16 @@
+{
+  "modifier": ["ctrl", "alt"],
+  "inner_gap": 8,
+  "outer_gap": 8,
+  "poll_ms": 350,
+  "default_split": "horizontal",
+  "exclude_classes": ["Shell_TrayWnd", "Shell_SecondaryTrayWnd", "Progman", "WorkerW", "#32770"],
+  "bindings": {
+    "h": "focus left", "j": "focus down", "k": "focus up", "l": "focus right",
+    "shift+h": "move left", "shift+j": "move down", "shift+k": "move up", "shift+l": "move right",
+    "b": "split horizontal", "v": "split vertical",
+    "left": "resize width -0.05", "right": "resize width 0.05",
+    "up": "resize height 0.05", "down": "resize height -0.05",
+    "space": "floating", "f9": "toggle", "f10": "quit"
+  }
+}

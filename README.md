@@ -1,0 +1,33 @@
+# Python Tiling WM — MVP v0.2
+
+Windows 11, Python 3.10+ nativo, sem pip. Não execute no WSL. Teste manualmente antes de instalar a inicialização automática. Respeite políticas corporativas.
+
+## Instalação
+
+Extraia em `Documents\ws-dev\python-tiling-wm`. Abra PowerShell nessa pasta e execute `python main.py`. O programa organiza imediatamente as janelas elegíveis do monitor primário. Para sair normalmente use Ctrl+Alt+F10. Para iniciar após login execute ` .\install.ps1` (sem o espaço inicial); se a política impedir scripts, solicite autorização ou crie um atalho autorizado para pythonw.exe com o caminho absoluto de main.py e diretório de trabalho do projeto. ` .\uninstall.ps1` remove o atalho, não encerra o processo. Erros ficam em wm.log.
+
+## Atalhos padrão
+
+Todos usam Ctrl+Alt físicos (ou modificadores emitidos pelo remapeador, se compatíveis).
+
+| Tecla adicional | Ação |
+|---|---|
+| H/J/K/L | Foco esquerda/baixo/cima/direita |
+| Shift+H/J/K/L | Troca de posição com vizinho |
+| B | Próxima divisão lado a lado |
+| V | Próxima divisão acima/abaixo |
+| Left/Right | Reduz/aumenta largura |
+| Down/Up | Reduz/aumenta altura |
+| Space | Floating da janela focada |
+| F9 | Suspende/retoma tiling |
+| F10 | Encerra e tenta restaurar posições |
+
+Split define a orientação da próxima janela inserida junto à última janela gerenciada focada. Resize altera a proporção do ancestral mais próximo com orientação compatível. Floating retira a janela da árvore e tenta restaurar sua posição anterior. Toggle restaura posições conhecidas e recria a árvore ao retomar. Atalhos continuam registrados quando suspenso.
+
+## Configuração
+
+Edite config.json e reinicie. `modifier`: lista de ctrl, alt, shift, win. `inner_gap` e `outer_gap`: pixels não negativos. `poll_ms`: intervalo de descoberta, mínimo 100. `default_split`: horizontal (lado a lado) ou vertical (empilhado). `exclude_classes`: classes Win32 ignoradas. `bindings`: tecla adicional ou shift+tecla, com comandos da configuração padrão. Letras, dígitos, space, setas e F1–F24 são aceitos. Exemplo: `"shift+b": "split vertical"`. Resize recebe width/height e fração, por exemplo `"right": "resize width 0.1"`. Proporções limitadas a 15–85%. Se algum atalho estiver ocupado, a inicialização falha e registra erro. Evite atalhos reservados do Windows.
+
+## Limitações
+
+Apenas monitor primário e desktop visível; não há workspaces próprios. Polling em vez de hooks de janela. Janelas minimizadas, maximizadas, sem título, não redimensionáveis, diálogos com owner e classes excluídas não são gerenciadas. Aplicativos podem recusar foco ou dimensões. Arrastar manualmente não dispara novo tiling até mudança da árvore. Troca direcional troca folhas, não move subárvores. Não há fullscreen, barra, hot reload nem persistência. Restauração é best effort: janelas removidas da árvore, encerramento forçado e falhas podem deixar posições alteradas; nenhuma janela é ocultada pelo programa. Testes do motor independentes do Windows: `python -m unittest -v`. Integração Win32 não testada em teclado/desktop real.
