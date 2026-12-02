@@ -4,14 +4,14 @@ Windows 11, Python 3.10+ nativo, sem pip. Não execute no WSL. Teste manualmente
 
 ## Instalação
 
-Extraia em `Documents\ws-dev\python-tiling-wm`. Abra PowerShell nessa pasta e execute `python main.py`. O programa organiza imediatamente as janelas elegíveis do monitor primário. Para sair normalmente use Ctrl+Alt+F10. Para iniciar após login execute ` .\install.ps1` (sem o espaço inicial); se a política impedir scripts, solicite autorização ou crie um atalho autorizado para pythonw.exe com o caminho absoluto de main.py e diretório de trabalho do projeto. ` .\uninstall.ps1` remove o atalho, não encerra o processo. Erros ficam em wm.log.
+Extraia em `Documents\ws-dev\py-tiling-wm`. Abra PowerShell nessa pasta e execute `python main.py`. O programa organiza imediatamente as janelas elegíveis do monitor primário. Para sair normalmente use Ctrl+Alt+F10. Para iniciar após login execute `.\install.ps1` (sem o espaço inicial); se a política impedir scripts, solicite autorização ou crie um atalho autorizado para pythonw.exe com o caminho absoluto de main.py e diretório de trabalho do projeto. `.\uninstall.ps1` remove o atalho, não encerra o processo. Erros ficam em wm.log.
 
 ## Atalhos padrão
 
 Todos usam Ctrl+Alt físicos (ou modificadores emitidos pelo remapeador, se compatíveis).
 
 | Tecla adicional | Ação |
-|---|---|
+| --- | --- |
 | H/J/K/L | Foco esquerda/baixo/cima/direita |
 | Shift+H/J/K/L | Troca de posição com vizinho |
 | B | Próxima divisão lado a lado |
