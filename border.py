@@ -2,6 +2,7 @@ import ctypes as C
 from ctypes import wintypes as W
 import logging
 import re
+import sys
 
 DWMWA_BORDER_COLOR = 34
 DWMWA_COLOR_DEFAULT = 0xFFFFFFFF
@@ -12,10 +13,21 @@ class ActiveBorder:
         self.enabled = config.get("enabled", True)
         self.color = self.parse_color(config.get("color", "#FF9800"))
         self.current = None
+        if not self.enabled:
+            logging.info("Borda desabilitada na configuracao")
+            return
+        if sys.platform != "win32" or not self.supports_build(sys.getwindowsversion().build):
+            self.enabled = False
+            logging.info("Borda desabilitada: requer Windows 11 build 22000 ou superior")
+            return
         self.dwm = C.WinDLL("dwmapi")
         self.set_attribute = self.dwm.DwmSetWindowAttribute
         self.set_attribute.argtypes = [W.HWND, W.DWORD, C.c_void_p, W.DWORD]
         self.set_attribute.restype = C.c_long
+
+    @staticmethod
+    def supports_build(build):
+        return build >= 22000
 
     @staticmethod
     def parse_color(value):

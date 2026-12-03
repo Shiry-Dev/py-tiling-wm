@@ -1,6 +1,6 @@
-# Python Tiling WM — MVP v0.2.2
+# Python Tiling WM — MVP v0.2.3
 
-Windows 11, Python 3.10+ nativo, sem pip. Não execute no WSL. Teste manualmente antes de instalar a inicialização automática. Respeite políticas corporativas.
+Windows 10/11 (borda nativa somente no Windows 11), Python 3.10+ nativo, sem pip. Não execute no WSL. Teste manualmente antes de instalar a inicialização automática. Respeite políticas corporativas.
 
 ## Instalação
 
@@ -39,3 +39,7 @@ Cada GUID de desktop possui árvore e split pendente próprios. Trocar foco ou d
 ## Borda da janela ativa
 
 Configure `active_border.enabled` e `active_border.color` (`#RRGGBB`, padrão `#FF9800`) no config.json e reinicie. A borda acompanha o foco das janelas elegíveis, sem alterar o layout. F9 e F10 removem o destaque. A API DWM do Windows 11 controla a cor, não a espessura; alguns aplicativos podem ignorá-la. Atualização por polling e após comandos de foco. Integração real ainda precisa de validação no Windows.
+
+## v0.2.3 — estabilidade
+
+Ctrl+C encerra sem traceback de KeyboardInterrupt, preservando a limpeza existente. A borda é automaticamente desabilitada em builds anteriores a 22000, sem modificar config.json. O wm.log registra a versão do Windows, inicialização e finalização do processo. A compatibilidade do tiling com Windows 10 ainda está em validação.

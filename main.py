@@ -153,6 +153,15 @@ def main():
 
 if __name__=='__main__':
     logging.basicConfig(filename=ROOT/'wm.log',level=logging.INFO,format='%(asctime)s %(levelname)s %(message)s')
-    try: main()
+    try:
+        if sys.platform == 'win32':
+            version = sys.getwindowsversion()
+            logging.info('Iniciando gerenciador v0.2.3; Windows %s.%s build %s', version.major, version.minor, version.build)
+        main()
+    except KeyboardInterrupt:
+        logging.info('Interrupcao solicitada pelo usuario (Ctrl+C)')
+        print('\nGerenciador encerrado.')
     except Exception:
         logging.exception('Falha no gerenciador'); raise
+    finally:
+        logging.info('Processo do gerenciador finalizado')
