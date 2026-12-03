@@ -1,10 +1,10 @@
-# Python Tiling WM — MVP v0.2
+# Python Tiling WM — MVP v0.2.1
 
 Windows 11, Python 3.10+ nativo, sem pip. Não execute no WSL. Teste manualmente antes de instalar a inicialização automática. Respeite políticas corporativas.
 
 ## Instalação
 
-Extraia em `Documents\ws-dev\py-tiling-wm`. Abra PowerShell nessa pasta e execute `python main.py`. O programa organiza imediatamente as janelas elegíveis do monitor primário. Para sair normalmente use Ctrl+Alt+F10. Para iniciar após login execute `.\install.ps1` (sem o espaço inicial); se a política impedir scripts, solicite autorização ou crie um atalho autorizado para pythonw.exe com o caminho absoluto de main.py e diretório de trabalho do projeto. `.\uninstall.ps1` remove o atalho, não encerra o processo. Erros ficam em wm.log.
+Extraia em `Documents\ws-dev\py-tiling-wm`. Abra PowerShell nessa pasta e execute `python main.py`. O programa organiza imediatamente as janelas elegíveis do monitor primário. Para sair normalmente use Ctrl+Alt+F10. Para iniciar após login execute `.\install.ps1`; se a política impedir scripts, solicite autorização ou crie um atalho autorizado para pythonw.exe com o caminho absoluto de main.py e diretório de trabalho do projeto. `.\uninstall.ps1` remove o atalho, não encerra o processo. Erros ficam em wm.log.
 
 ## Atalhos padrão
 
@@ -31,3 +31,7 @@ Edite config.json e reinicie. `modifier`: lista de ctrl, alt, shift, win. `inner
 ## Limitações
 
 Apenas monitor primário e desktop visível; não há workspaces próprios. Polling em vez de hooks de janela. Janelas minimizadas, maximizadas, sem título, não redimensionáveis, diálogos com owner e classes excluídas não são gerenciadas. Aplicativos podem recusar foco ou dimensões. Arrastar manualmente não dispara novo tiling até mudança da árvore. Troca direcional troca folhas, não move subárvores. Não há fullscreen, barra, hot reload nem persistência. Restauração é best effort: janelas removidas da árvore, encerramento forçado e falhas podem deixar posições alteradas; nenhuma janela é ocultada pelo programa. Testes do motor independentes do Windows: `python -m unittest -v`. Integração Win32 não testada em teclado/desktop real.
+
+## v0.2.1 — desktops nativos
+
+Cada GUID de desktop possui árvore e split pendente próprios. Trocar foco ou desktop não reconstrói a árvore. Ctrl+Alt+B/V arma apenas o próximo split naquele desktop, ancorado na janela selecionada. Janelas minimizadas mantêm sua vaga. A orientação padrão volta após consumir o split. Sem novas dependências. Janelas fixadas em todos os desktops e transições do Explorer ainda precisam de validação em Windows real. Estado em memória, não persistido entre reinícios.
