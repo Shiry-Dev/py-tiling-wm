@@ -4,6 +4,10 @@
   "outer_gap": 8,
   "poll_ms": 350,
   "default_split": "horizontal",
+  "active_border": {
+    "enabled": true,
+    "color": "#FF9800"
+  },
   "exclude_classes": ["Shell_TrayWnd", "Shell_SecondaryTrayWnd", "Progman", "WorkerW", "#32770"],
   "bindings": {
     "h": "focus left", "j": "focus down", "k": "focus up", "l": "focus right",

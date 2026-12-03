@@ -5,6 +5,7 @@ from pathlib import Path
 from layout import neighbor
 from desktop import Desktops
 from state import Workspace
+from border import ActiveBorder
 
 ROOT=Path(__file__).resolve().parent
 
@@ -28,6 +29,7 @@ def main():
     class MI(C.Structure): _fields_=[('cbSize',W.DWORD),('rcMonitor',W.RECT),('rcWork',W.RECT),('dwFlags',W.DWORD)]
     info=api(u,'GetMonitorInfoW',B,[W.HANDLE,P(MI)]); pos=api(u,'SetWindowPos',B,[H,H,I,I,I,I,W.UINT]); focus=api(u,'SetForegroundWindow',B,[H]); cloak=api(d,'DwmGetWindowAttribute',C.c_long,[H,W.DWORD,C.c_void_p,W.DWORD])
     register=api(u,'RegisterHotKey',B,[H,I,W.UINT,W.UINT]); unregister=api(u,'UnregisterHotKey',B,[H,I]); timer=api(u,'SetTimer',C.c_size_t,[H,C.c_size_t,W.UINT,C.c_void_p]); kill=api(u,'KillTimer',B,[H,C.c_size_t]); getmsg=api(u,'GetMessageW',I,[P(W.MSG),H,W.UINT,W.UINT]); show=api(u,'ShowWindow',B,[H,I])
+    border=ActiveBorder(cfg.get('active_border', {}))
     desktops=Desktops()
     spaces={}; floating=set(); original={}; enabled=True; registered={}; tid=0
     def eligible(h):
@@ -45,7 +47,11 @@ def main():
     def restore_all():
         for h in list(original): restore(h)
     def refresh():
-        if not enabled: return
+        if not enabled:
+            border.clear()
+            return
+        foreground=fg()
+        border.update(foreground if foreground and eligible(foreground) and desktops.active(foreground) else None)
         found=[]
         @enumcb
         def collect(h,_):
@@ -138,6 +144,7 @@ def main():
             elif msg.message==0x312 and msg.wParam in registered:
                 if not command(registered[msg.wParam]): break
     finally:
+        border.clear()
         if tid: kill(None,tid)
         for i in registered: unregister(None,i)
         restore_all()
