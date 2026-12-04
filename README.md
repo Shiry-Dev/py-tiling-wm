@@ -1,4 +1,4 @@
-# Python Tiling WM — MVP v0.2.3
+# Python Tiling WM — MVP v0.3.0
 
 Windows 10/11 (borda nativa somente no Windows 11), Python 3.10+ nativo, sem pip. Não execute no WSL. Teste manualmente antes de instalar a inicialização automática. Respeite políticas corporativas.
 
@@ -19,6 +19,7 @@ Todos usam Ctrl+Alt físicos (ou modificadores emitidos pelo remapeador, se comp
 | Left/Right | Reduz/aumenta largura |
 | Down/Up | Reduz/aumenta altura |
 | Space | Floating da janela focada |
+| F | Fullscreen da janela focada (alterna) |
 | F9 | Suspende/retoma tiling |
 | F10 | Encerra e tenta restaurar posições |
 
@@ -26,11 +27,11 @@ Split define a orientação da próxima janela inserida junto à última janela 
 
 ## Configuração
 
-Edite config.json e reinicie. `modifier`: lista de ctrl, alt, shift, win. `inner_gap` e `outer_gap`: pixels não negativos. `poll_ms`: intervalo de descoberta, mínimo 100. `default_split`: horizontal (lado a lado) ou vertical (empilhado). `exclude_classes`: classes Win32 ignoradas. `bindings`: tecla adicional ou shift+tecla, com comandos da configuração padrão. Letras, dígitos, space, setas e F1–F24 são aceitos. Exemplo: `"shift+b": "split vertical"`. Resize recebe width/height e fração, por exemplo `"right": "resize width 0.1"`. Proporções limitadas a 15–85%. Se algum atalho estiver ocupado, a inicialização falha e registra erro. Evite atalhos reservados do Windows.
+Edite config.json; as mudanças são aplicadas ao salvar (veja v0.3.0). `modifier`: lista de ctrl, alt, shift, win. `inner_gap` e `outer_gap`: pixels não negativos. `poll_ms`: intervalo de descoberta, mínimo 100. `default_split`: horizontal (lado a lado) ou vertical (empilhado). `exclude_classes`: classes Win32 ignoradas. `bindings`: tecla adicional ou shift+tecla, com comandos da configuração padrão. Letras, dígitos, space, setas e F1–F24 são aceitos. Exemplo: `"shift+b": "split vertical"`. Resize recebe width/height e fração, por exemplo `"right": "resize width 0.1"`. Proporções limitadas a 15–85%. Se algum atalho estiver ocupado, a inicialização falha e registra erro. Evite atalhos reservados do Windows.
 
 ## Limitações
 
-Apenas monitor primário e desktop visível; não há workspaces próprios. Polling em vez de hooks de janela. Janelas minimizadas, maximizadas, sem título, não redimensionáveis, diálogos com owner e classes excluídas não são gerenciadas. Aplicativos podem recusar foco ou dimensões. Arrastar manualmente não dispara novo tiling até mudança da árvore. Troca direcional troca folhas, não move subárvores. Não há fullscreen, barra, hot reload nem persistência. Restauração é best effort: janelas removidas da árvore, encerramento forçado e falhas podem deixar posições alteradas; nenhuma janela é ocultada pelo programa. Testes do motor independentes do Windows: `python -m unittest -v`. Integração Win32 não testada em teclado/desktop real.
+Apenas monitor primário e desktop visível; não há workspaces próprios. Polling em vez de hooks de janela. Janelas minimizadas, maximizadas, sem título, não redimensionáveis, diálogos com owner e classes excluídas não são gerenciadas. Aplicativos podem recusar foco ou dimensões. Arrastar manualmente não dispara novo tiling até mudança da árvore. Troca direcional troca folhas, não move subárvores. Não há barra nem persistência. Restauração é best effort: janelas removidas da árvore, encerramento forçado e falhas podem deixar posições alteradas; nenhuma janela é ocultada pelo programa. Testes do motor independentes do Windows: `python -m unittest -v`. Integração Win32 não testada em teclado/desktop real.
 
 ## v0.2.1 — desktops nativos
 
@@ -39,6 +40,14 @@ Cada GUID de desktop possui árvore e split pendente próprios. Trocar foco ou d
 ## Borda da janela ativa
 
 Configure `active_border.enabled` e `active_border.color` (`#RRGGBB`, padrão `#FF9800`) no config.json e reinicie. A borda acompanha o foco das janelas elegíveis, sem alterar o layout. F9 e F10 removem o destaque. A API DWM do Windows 11 controla a cor, não a espessura; alguns aplicativos podem ignorá-la. Atualização por polling e após comandos de foco. Integração real ainda precisa de validação no Windows.
+
+## v0.3.0 — recarga de configuração e fullscreen
+
+**Recarga:** o programa verifica `config.json` a cada ciclo de polling. Ao salvar uma alteração, a nova configuração é validada por inteiro e só então aplicada: gaps, `poll_ms`, `default_split`, `exclude_classes`, `active_border`, `modifier` e `bindings`. Se o arquivo for inválido (JSON quebrado, valor fora do limite, comando desconhecido, atalho duplicado ou ocupado), a configuração anterior continua ativa e o motivo vai para o wm.log. Janelas já abertas são reposicionadas com os novos gaps. A validação agora também ocorre na inicialização para comandos e atalhos duplicados.
+
+**Fullscreen (Ctrl+Alt+F):** a janela focada passa a cobrir o monitor inteiro, inclusive a barra de tarefas, e fica acima das demais. Um segundo Ctrl+Alt+F devolve a janela à sua vaga no layout (ou à posição anterior, se for floating). A barra de título da janela continua visível. Cada desktop virtual tem seu próprio fullscreen. Com fullscreen ativo naquele desktop, os demais atalhos de layout (foco, troca, resize, split, floating) são ignorados até sair. Janelas novas continuam entrando na árvore e são posicionadas atrás. F9, F10 e minimizar a janela também encerram o fullscreen. Para mudar a tecla, use `"f": "fullscreen"` em `bindings`.
+
+Não validado em Windows real: apenas os testes de configuração e geometria rodam fora do Windows.
 
 ## v0.2.3 — estabilidade
 
