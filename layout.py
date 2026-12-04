@@ -42,6 +42,17 @@ class Node:
         self.ratio=max(.15,min(.85,self.ratio+delta*(1 if left else -1)))
         return True
 
+def fullscreen_rect(monitor, window, frame):
+    """Window rect (x,y,w,h) that makes the visible frame cover the monitor.
+
+    monitor and frame are (left, top, right, bottom). The difference between
+    window and frame is the invisible resize border Windows 10/11 adds.
+    """
+    x,y,w,h = window
+    dl,dt = frame[0]-x, frame[1]-y
+    dr,db = x+w-frame[2], y+h-frame[3]
+    return (monitor[0]-dl, monitor[1]-dt, monitor[2]-monitor[0]+dl+dr, monitor[3]-monitor[1]+dt+db)
+
 def neighbor(rects, hwnd, direction):
     if hwnd not in rects: return None
     def center(r): return r[0]+r[2]/2,r[1]+r[3]/2

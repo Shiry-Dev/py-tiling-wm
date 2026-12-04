@@ -15,6 +15,6 @@
     "b": "split horizontal", "v": "split vertical",
     "left": "resize width -0.05", "right": "resize width 0.05",
     "up": "resize height 0.05", "down": "resize height -0.05",
-    "space": "floating", "f9": "toggle", "f10": "quit"
+    "space": "floating", "f": "fullscreen", "f9": "toggle", "f10": "quit"
   }
 }
